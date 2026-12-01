@@ -14,9 +14,42 @@
 
 const CMS_BUYING = ["Material Request", "Purchase Order", "Purchase Receipt", "Purchase Invoice"];
 
+/**
+ * An empty "For Work" has to look empty.
+ *
+ * ERPNext formats every blank link to Item on a child row as that row's own
+ * item name (`frappe.form.link_formatters["Item"]` in erpnext/public/js/utils.js,
+ * meant for the Item Code column). "For Work" is a second link to Item on the
+ * same row, so a line with no work showed the item being bought in that
+ * column — as if it were filled in — while the row itself said blank. A field
+ * that looks filled is a field nobody fills.
+ */
+const show_work_as_stored = (value, df, options, doc) =>
+    value ? frappe.form.formatters.Link(value, df, options, doc) : "";
+
+function keep_empty_work_empty(frm) {
+    const grid = frm.fields_dict.items && frm.fields_dict.items.grid;
+    const master = grid && frappe.meta.docfield_map[grid.doctype]?.cms_work_item;
+    if (!master) return;
+    // Frappe copies a child doctype's fields per document; copies made from
+    // now on take the formatter from here...
+    master.formatter = show_work_as_stored;
+    // ...and a copy this document already has is updated in place.
+    const own = (grid.docfields || []).find((d) => d.fieldname === "cms_work_item");
+    if (own && own.formatter !== show_work_as_stored) {
+        if (grid.grid_rows) {
+            grid.update_docfield_property("cms_work_item", "formatter", show_work_as_stored);
+        } else {
+            own.formatter = show_work_as_stored;
+        }
+    }
+}
+
 CMS_BUYING.forEach((doctype) => {
     frappe.ui.form.on(doctype, {
+        setup(frm) { keep_empty_work_empty(frm); },
         refresh(frm) {
+            keep_empty_work_empty(frm);
             // Once a line says which work it is for, the item list is that
             // work's own materials. Clearing the work widens it again, which is
             // how something the plan never foresaw is still bought — with the
@@ -204,7 +237,9 @@ function render_position(frm, data) {
  * shows.
  */
 frappe.ui.form.on("Stock Entry", {
+    setup(frm) { keep_empty_work_empty(frm); },
     refresh(frm) {
+        keep_empty_work_empty(frm);
         frm.set_query("cms_work_item", "items", (doc, cdt, cdn) => ({
             query: "construction_management_suite.api.boq.work_items_for_project",
             filters: { project: CMS.row(cdt, cdn).project || frm.doc.project },
