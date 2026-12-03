@@ -251,6 +251,60 @@ def create_custom_fields_on_erpnext():
                 "options": "Subcontract Agreement",
                 "insert_after": "title",
             },
+            # What a site LPO says besides the lines, each in its own field so it
+            # can be filtered, reported and printed - not folded into Terms.
+            # The supplier's quotation is not ERPNext's Order Confirmation No:
+            # that is the supplier confirming *our* order, after the fact.
+            {
+                "fieldname": "cms_quotation_ref",
+                "label": "Quotation Ref",
+                "fieldtype": "Data",
+                "insert_after": "supplier_name",
+            },
+            {
+                "fieldname": "cms_delivery_section",
+                "label": "Delivery Instructions",
+                "fieldtype": "Section Break",
+                "insert_after": "amended_from",
+            },
+            {
+                "fieldname": "cms_delivery_location",
+                "label": "Project Location",
+                "fieldtype": "Data",
+                "insert_after": "cms_delivery_section",
+            },
+            {
+                "fieldname": "cms_delivery_column",
+                "fieldtype": "Column Break",
+                "insert_after": "cms_delivery_location",
+            },
+            # The same few site engineers receive every delivery, so the person
+            # is picked, not typed, and brings the number with them. The number
+            # stays editable: one person can be reached on another phone.
+            {
+                "fieldname": "cms_site_contact",
+                "label": "Site Contact Person",
+                "fieldtype": "Link",
+                "options": "Contact",
+                "insert_after": "cms_delivery_column",
+            },
+            {
+                "fieldname": "cms_site_contact_mobile",
+                "label": "Site Contact Number",
+                "fieldtype": "Data",
+                "fetch_from": "cms_site_contact.mobile_no",
+                "fetch_if_empty": 1,
+                "insert_after": "cms_site_contact",
+            },
+            # The "Note:" an LPO carries beside its terms - a delivery promise,
+            # a specification, a reason for an emergency purchase. It belongs
+            # to this order only, so it is not part of the standard terms.
+            {
+                "fieldname": "cms_note",
+                "label": "Note",
+                "fieldtype": "Small Text",
+                "insert_after": "terms",
+            },
         ],
         "Sales Invoice": [
             {
@@ -282,7 +336,16 @@ def create_custom_fields_on_erpnext():
         # reference rides from request to order to receipt to invoice with no
         # mapping code. Never no_copy, or it would stop at the first hop.
         "Material Request Item": _work_ref_fields("item_code"),
-        "Purchase Order Item": _work_ref_fields("item_code"),
+        "Purchase Order Item": _work_ref_fields("item_code") + [
+            # Where on the job the line is going - "Ground floor slab",
+            # "Staircase doors & electrical room". Per line, not per order.
+            {
+                "fieldname": "cms_usage_of_location",
+                "label": "Usage of Location",
+                "fieldtype": "Data",
+                "insert_after": "expected_delivery_date",
+            },
+        ],
         "Purchase Receipt Item": _work_ref_fields("item_code"),
         "Purchase Invoice Item": _work_ref_fields("item_code"),
         # The stock entries a transfer or a consumption entry posts, so the
@@ -332,7 +395,9 @@ _OWN_CUSTOM_FIELDS = (
     "cms_retention_release_ref", "cms_subcontract_certificate_ref",
     "cms_forecast_ref", "cms_site_request_ref", "cms_site_ref",
     "cms_consumption_ref", "cms_work_item", "cms_default_warehouse",
-    "cms_no_cost_plan",
+    "cms_no_cost_plan", "cms_quotation_ref", "cms_delivery_section",
+    "cms_delivery_location", "cms_delivery_column", "cms_site_contact",
+    "cms_site_contact_mobile", "cms_usage_of_location", "cms_note",
 )
 
 
